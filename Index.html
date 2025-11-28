@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego de los Vasos - Para Alexa</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #333;
+            text-align: center;
+        }
+        
+        .container {
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+            max-width: 800px;
+            width: 100%;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: #ff6b8b;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+        }
+        
+        .subtitle {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+            color: #ff6b8b;
+        }
+        
+        .instructions {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            line-height: 1.5;
+            color: #555;
+        }
+        
+        .game-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        
+        .cups-container {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-bottom: 40px;
+            position: relative;
+            height: 250px;
+        }
+        
+        .cup {
+            width: 140px;
+            height: 180px;
+            background: linear-gradient(to bottom, #f8f8f8, #e0e0e0);
+            border-radius: 0 0 50px 50px;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.3s;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            z-index: 2;
+        }
+        
+        .cup::before {
+            content: '';
+            position: absolute;
+            top: -25px;
+            left: 10px;
+            width: 120px;
+            height: 50px;
+            background: linear-gradient(to bottom, #f8f8f8, #e0e0e0);
+            border-radius: 50%;
+            box-shadow: 0 -5px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .cup:hover {
+            transform: translateY(-10px);
+        }
+        
+        .prize {
+            width: 120px;
+            height: 120px;
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            z-index: 1;
+            opacity: 0;
+            transition: opacity 0.5s;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .prize img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        button {
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            background: linear-gradient(to right, #FF416C, #FF4B2B);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            font-weight: bold;
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        button:disabled {
+            background: linear-gradient(to right, #cccccc, #aaaaaa);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .message {
+            font-size: 1.5rem;
+            margin-top: 20px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ff6b8b;
+            font-weight: bold;
+        }
+        
+        .result {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-top: 20px;
+            padding: 15px 30px;
+            border-radius: 10px;
+            background: linear-gradient(to right, #4CAF50, #45a049);
+            color: white;
+            display: none;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .counter {
+            font-size: 1.3rem;
+            margin-top: 10px;
+            color: #ff6b8b;
+            font-weight: bold;
+        }
+        
+        .love-message {
+            font-size: 1.2rem;
+            margin-top: 20px;
+            color: #ff6b8b;
+            font-style: italic;
+        }
+        
+        @keyframes shuffle {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(60px); }
+            50% { transform: translateX(-60px); }
+            75% { transform: translateX(40px); }
+            100% { transform: translateX(0); }
+        }
+        
+        .shuffling {
+            animation: shuffle 0.5s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @media (max-width: 600px) {
+            .cups-container {
+                gap: 20px;
+            }
+            
+            .cup {
+                width: 100px;
+                height: 140px;
+            }
+            
+            .cup::before {
+                width: 80px;
+                top: -20px;
+            }
+            
+            .prize {
+                width: 90px;
+                height: 90px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .subtitle {
+                font-size: 1.2rem;
+            }
+            
+            .instructions {
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container pulse">
+        <h1>Juego de los Vasos</h1>
+        <p class="subtitle">Para mi amor, Alexa</p>
+        <p class="instructions">¡Sigue el vaso que contiene el premio especial! Después de que los vasos se muevan, selecciona dónde crees que está escondido.</p>
+        
+        <div class="game-area">
+            <div class="cups-container">
+                <div class="cup" data-cup="1">
+                    <div class="prize" id="prize-1">
+                        <!-- La imagen se cargará aquí -->
+                    </div>
+                </div>
+                <div class="cup" data-cup="2">
+                    <div class="prize" id="prize-2">
+                        <!-- La imagen se cargará aquí -->
+                    </div>
+                </div>
+                <div class="cup" data-cup="3">
+                    <div class="prize" id="prize-3">
+                        <!-- La imagen se cargará aquí -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="controls">
+                <button id="start-btn">Comenzar Juego</button>
+                <button id="reset-btn" disabled>Reiniciar</button>
+            </div>
+            
+            <div class="counter" id="counter">Tiempo restante: <span id="time">10</span> segundos</div>
+            <div class="message" id="message">¡Haz clic en "Comenzar Juego" para iniciar!</div>
+            <div class="result" id="result"></div>
+            <div class="love-message" id="love-message">Eres el mejor premio que he tenido en mi vida ❤️</div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Elementos del DOM
+            const cups = document.querySelectorAll('.cup');
+            const startBtn = document.getElementById('start-btn');
+            const resetBtn = document.getElementById('reset-btn');
+            const message = document.getElementById('message');
+            const result = document.getElementById('result');
+            const counter = document.getElementById('counter');
+            const timeDisplay = document.getElementById('time');
+            const loveMessage = document.getElementById('love-message');
+            
+            // URL de la imagen de premio (tu imagen de Cloudinary)
+            const prizeImageUrl = 'https://res.cloudinary.com/dcclzhsim/image/upload/v1764300275/IMG_1121_ntwqgl.jpg';
+            
+            // Variables del juego
+            let gameActive = false;
+            let shuffleInterval;
+            let timeLeft = 10;
+            let countdown;
+            
+            // Cargar la imagen de premio en todos los vasos
+            function loadPrizeImage() {
+                const prizeDivs = document.querySelectorAll('.prize');
+                prizeDivs.forEach(div => {
+                    const img = document.createElement('img');
+                    img.src = prizeImageUrl;
+                    img.alt = 'Premio Especial para Alexa';
+                    div.appendChild(img);
+                });
+            }
+            
+            // Iniciar el juego
+            function startGame() {
+                if (gameActive) return;
+                
+                gameActive = true;
+                startBtn.disabled = true;
+                resetBtn.disabled = false;
+                message.textContent = '¡Sigue el vaso con el premio!';
+                result.style.display = 'none';
+                loveMessage.style.display = 'none';
+                
+                // Resetear tiempo
+                timeLeft = 10;
+                timeDisplay.textContent = timeLeft;
+                counter.style.display = 'block';
+                
+                // Ocultar premios
+                const prizeDivs = document.querySelectorAll('.prize');
+                prizeDivs.forEach(div => {
+                    div.style.opacity = '0';
+                });
+                
+                // Iniciar conteo regresivo
+                countdown = setInterval(() => {
+                    timeLeft--;
+                    timeDisplay.textContent = timeLeft;
+                    
+                    if (timeLeft <= 0) {
+                        endShuffling();
+                    }
+                }, 1000);
+                
+                // Iniciar animación de mezcla
+                shuffleInterval = setInterval(shuffleCups, 500);
+            }
+            
+            // Mezclar los vasos
+            function shuffleCups() {
+                cups.forEach(cup => {
+                    cup.classList.add('shuffling');
+                });
+                
+                setTimeout(() => {
+                    cups.forEach(cup => {
+                        cup.classList.remove('shuffling');
+                    });
+                }, 400);
+            }
+            
+            // Finalizar la mezcla
+            function endShuffling() {
+                clearInterval(shuffleInterval);
+                clearInterval(countdown);
+                counter.style.display = 'none';
+                message.textContent = '¡Selecciona el vaso que crees que tiene el premio!';
+                gameActive = false;
+            }
+            
+            // Manejar la selección de vaso
+            function selectCup(cupNumber) {
+                if (gameActive) return;
+                
+                // Mostrar el premio en el vaso seleccionado
+                const selectedPrize = document.getElementById(`prize-${cupNumber}`);
+                selectedPrize.style.opacity = '1';
+                
+                // Mostrar mensaje de resultado
+                result.style.display = 'block';
+                result.textContent = '¡Felicidades! ¡Has encontrado mi corazon!';
+                
+                message.textContent = '¡Eres un ganador! Haz clic en "Reiniciar" para jugar otra vez.';
+                loveMessage.style.display = 'block';
+            }
+            
+            // Reiniciar el juego
+            function resetGame() {
+                // Limpiar intervalos
+                clearInterval(shuffleInterval);
+                clearInterval(countdown);
+                
+                // Resetear variables
+                gameActive = false;
+                timeLeft = 10;
+                
+                // Restablecer UI
+                startBtn.disabled = false;
+                resetBtn.disabled = true;
+                message.textContent = '¡Haz clic en "Comenzar Juego" para iniciar!';
+                result.style.display = 'none';
+                counter.style.display = 'none';
+                loveMessage.style.display = 'block';
+                
+                // Ocultar premios
+                const prizeDivs = document.querySelectorAll('.prize');
+                prizeDivs.forEach(div => {
+                    div.style.opacity = '0';
+                });
+                
+                // Remover animación de mezcla
+                cups.forEach(cup => {
+                    cup.classList.remove('shuffling');
+                });
+            }
+            
+            // Asignar eventos
+            startBtn.addEventListener('click', startGame);
+            resetBtn.addEventListener('click', resetGame);
+            
+            cups.forEach(cup => {
+                cup.addEventListener('click', function() {
+                    if (!gameActive && startBtn.disabled) {
+                        const cupNumber = this.getAttribute('data-cup');
+                        selectCup(cupNumber);
+                    }
+                });
+            });
+            
+            // Cargar la imagen de premio al iniciar
+            loadPrizeImage();
+        });
+    </script>
+</body>
+</html>
